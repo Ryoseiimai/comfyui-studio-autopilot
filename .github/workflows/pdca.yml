@@ -92,6 +92,15 @@ jobs:
             --dangerously-skip-permissions --no-session-persistence < /dev/null > work/claude_out.txt 2>&1
           agent_exit=$?
           echo "finished_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          # 失敗時は中身をこのステップのログに出す。「Fail job if PDCA agent step failed」
+          # が"see that step's log for detail"と案内しているのに、これまでは
+          # work/claude_out.txtへリダイレクトするだけでログに何も出ておらず、
+          # 利用枠切れ等の実際の理由が毎回わからなくなっていた（2026-11-25 自己修復で発見）。
+          if [ "$agent_exit" -ne 0 ]; then
+            echo "::group::work/claude_out.txt (Claude agent raw output)"
+            cat work/claude_out.txt
+            echo "::endgroup::"
+          fi
           exit "$agent_exit"
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
